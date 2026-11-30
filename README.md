@@ -33,10 +33,17 @@ An Android app that wraps [Google Search AI Mode](https://www.google.com/ai) in 
 # Set SDK location
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 
-# Build release APK (signed with bundled test.keystore)
+# Build release APK. Without SEARCHMINI_KEYSTORE this is unsigned
+# (app-release-unsigned.apk). To sign it, set these in the environment
+# or in ~/.gradle/gradle.properties:
+#   SEARCHMINI_KEYSTORE=/absolute/path/to/searchmini-release.keystore
+#   SEARCHMINI_KEYSTORE_PASSWORD=<password>
+#   SEARCHMINI_KEY_ALIAS=<alias>
+#   SEARCHMINI_KEY_PASSWORD=<password>
 ./gradlew assembleRelease
 
-# APK lands in app/build/outputs/apk/release/app-release.apk
+# Signed APK:   app/build/outputs/apk/release/app-release.apk
+# Unsigned APK: app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
 ### Debug build

@@ -8,23 +8,23 @@ This fork has been set up so the APK is built automatically on GitHub's servers 
 
 It:
 1. Spins up an `ubuntu-latest` runner.
-2. Installs JDK 11 (Temurin) and Gradle 6.5 — matching the project's old toolchain.
+2. Installs JDK 17 (Temurin) and the Android SDK, then runs the Gradle wrapper.
 3. Runs `./gradlew assembleDebug` and `./gradlew assembleRelease`.
 4. Uploads **two artifacts** you can download from the run page:
    - `app-debug-apk` — `app-debug.apk` (signed with the debug key, ready to install)
-   - `app-release-apk` — `app-release.apk` (signed with the bundled `app/test.keystore`)
+   - `app-release-apk` — `app-release.apk` when the signing secrets below are set, otherwise `app-release-unsigned.apk`
 
 ## How to use it
 
-1. Create a new (empty) repository on GitHub, e.g. `Webmini`.
+1. Create a new (empty) repository on GitHub, e.g. `Searchmini`.
    - Do **not** initialize it with a README / .gitignore / license — keep it empty.
 2. Push this folder to that repository:
    ```bash
    git init
    git add .
-   git commit -m "Initial commit — Webmini webview app with GitHub Actions build"
+   git commit -m "Initial commit — Searchmini webview app with GitHub Actions build"
    git branch -M main
-   git remote add origin https://github.com/<your-user>/Webmini.git
+   git remote add origin https://github.com/<your-user>/Searchmini.git
    git push -u origin main
    ```
 3. Open the repo on GitHub → **Actions** tab → **Build APK** workflow → watch the run.
@@ -32,33 +32,38 @@ It:
 
 ## Signing notes
 
-The release APK is currently signed with `app/test.keystore` (alias `test`, password `test123`). This is fine for personal use and testing, but the key is public in your repo — anyone can sign apps with the same identity.
+The release keystore is not in the repo. The workflow decodes it from GitHub Actions secrets when they are set (Settings → Secrets and variables → Actions):
 
-For a production app, replace the keystore with your own and either:
-- Commit it the same way (still public, but at least it's *your* key), or
-- Encode it as base64, store it in GitHub Secrets, and decode it in the workflow. An example is included as a comment block at the bottom of `build-apk.yml`.
+- `SEARCHMINI_KEYSTORE_BASE64` — output of `base64 -w0 your.keystore`
+- `SEARCHMINI_KEYSTORE_PASSWORD`
+- `SEARCHMINI_KEY_ALIAS`
+- `SEARCHMINI_KEY_PASSWORD`
+
+With those secrets, the artifact is a signed `app-release.apk`. If they are unset, `assembleRelease` still succeeds and uploads an unsigned `app-release-unsigned.apk`. The debug artifact stays installable.
 
 ## Local build (optional)
 
 You don't need this — that's the whole point of the workflow — but if you want to build locally:
 
 ```bash
-# Requires JDK 11 and Android SDK with platform-android-29
+# Requires JDK 17 and Android SDK with platforms;android-34
 ./gradlew assembleDebug
 ./gradlew assembleRelease
 ```
+
+Local release builds use the same four values as environment variables or in `~/.gradle/gradle.properties` (not the project's `gradle.properties`). Without `SEARCHMINI_KEYSTORE`, the release APK is unsigned.
 
 The APKs land in `app/build/outputs/apk/{debug,release}/`.
 
 ## Customizing the app
 
 - **Web URL**: edit `URL` (`https://www.google.com/ai`) in
-  `app/src/main/java/com/webmini/app/MainActivity.java`.
+  `app/src/main/java/com/searchmini/app/MainActivity.java`.
   Shared text uses `https://www.google.com/search?udm=50&q=...`.
 - **In-app navigation**: `staysInApp()` in `MainActivity.java` keeps `/ai`,
   `udm=50` searches, follow-up `/search` queries, pagination, and Google
   sign-in/consent inside the WebView. Other links open in the browser.
-- **App name**: edit `<string name="app_name">Webmini</string>` in
+- **App name**: edit `<string name="app_name">Searchmini</string>` in
   `app/src/main/res/values/strings.xml`.
 - **App icon**: edit `app/src/main/res/drawable/ic_launcher_foreground.xml` (vector drawable)
   and regenerate the PNG fallbacks, or just replace the `ic_launcher.png` files under

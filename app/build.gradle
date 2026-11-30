@@ -22,17 +22,28 @@ android {
     // Signing config reads from env vars or ~/.gradle/gradle.properties.
     // The keystore is NEVER committed to the repo. For local builds, put the
     // following in ~/.gradle/gradle.properties (NOT the project's gradle.properties):
-    //   WEBMINI_KEYSTORE=/absolute/path/to/webmini-release.keystore
-    //   WEBMINI_KEYSTORE_PASSWORD=<password>
-    //   WEBMINI_KEY_ALIAS=webmini
-    //   WEBMINI_KEY_PASSWORD=<password>
+    //   SEARCHMINI_KEYSTORE=/absolute/path/to/searchmini-release.keystore
+    //   SEARCHMINI_KEYSTORE_PASSWORD=<password>
+    //   SEARCHMINI_KEY_ALIAS=searchmini
+    //   SEARCHMINI_KEY_PASSWORD=<password>
     // For CI builds (e.g. GitHub Actions), set the same env vars from secrets.
+    // When SEARCHMINI_KEYSTORE is unset, the release APK is left unsigned
+    // (app-release-unsigned.apk) so the build can succeed without a keystore.
+    def releaseKeystorePath = System.getenv("SEARCHMINI_KEYSTORE") ?: rootProject.findProperty("SEARCHMINI_KEYSTORE")
+    def releaseKeystore = releaseKeystorePath ? file(releaseKeystorePath) : null
+    def hasReleaseKeystore = releaseKeystore?.exists()
+    if (releaseKeystorePath && !hasReleaseKeystore) {
+        throw new GradleException("SEARCHMINI_KEYSTORE is set but file not found: ${releaseKeystore}")
+    }
+
     signingConfigs {
-        release {
-            storeFile file(System.getenv("WEBMINI_KEYSTORE") ?: (rootProject.findProperty("WEBMINI_KEYSTORE") ?: "no-keystore.p12"))
-            storePassword System.getenv("WEBMINI_KEYSTORE_PASSWORD") ?: (rootProject.findProperty("WEBMINI_KEYSTORE_PASSWORD") ?: "")
-            keyAlias System.getenv("WEBMINI_KEY_ALIAS") ?: (rootProject.findProperty("WEBMINI_KEY_ALIAS") ?: "")
-            keyPassword System.getenv("WEBMINI_KEY_PASSWORD") ?: (rootProject.findProperty("WEBMINI_KEY_PASSWORD") ?: "")
+        if (hasReleaseKeystore) {
+            release {
+                storeFile releaseKeystore
+                storePassword System.getenv("SEARCHMINI_KEYSTORE_PASSWORD") ?: (rootProject.findProperty("SEARCHMINI_KEYSTORE_PASSWORD") ?: "")
+                keyAlias System.getenv("SEARCHMINI_KEY_ALIAS") ?: (rootProject.findProperty("SEARCHMINI_KEY_ALIAS") ?: "")
+                keyPassword System.getenv("SEARCHMINI_KEY_PASSWORD") ?: (rootProject.findProperty("SEARCHMINI_KEY_PASSWORD") ?: "")
+            }
         }
     }
 
@@ -41,7 +52,9 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.release
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
         }
         debug {
             signingConfig signingConfigs.debug
