@@ -1,13 +1,13 @@
-Webmini is an Android app that wraps Gemini (gemini.google.com/app) in a WebView, designed for devices without Google Mobile Services. It gives the user fine-grained control over which WebView implementation renders the page. Based on WebGPT.
+Webmini is an Android app that wraps Google Search AI Mode (https://www.google.com/ai, and search with udm=50) in a WebView, designed for devices without Google Mobile Services. It gives the user fine-grained control over which WebView implementation renders the page. Based on WebGPT.
 
 Independence & trademark notice
 
-Webmini is an independent, unofficial client. It is not affiliated with, endorsed by, or sponsored by Google. The Webmini name, icon (the Gemini zodiac glyph with a gradient fill), and source code are this project's own; they do not use the Gemini trademark or sparkle logo. Webmini simply loads the public gemini.google.com website inside an Android WebView, like any general-purpose browser would.
+Webmini is an independent, unofficial client. It is not affiliated with, endorsed by, or sponsored by Google. The Webmini name, icon, and source code are this project's own. Webmini loads the public Google Search AI Mode page inside an Android WebView, like any general-purpose browser would.
 
 Key features
 
-• WebView wrapping gemini.google.com/app with session cookie persistence.
-• Adaptive icon — the Gemini zodiac symbol filled with a yellow-to-red-to-blue-to-green gradient on white. The glyph is a public-domain astrology symbol, not the Gemini sparkle.
+• WebView wrapping Google Search AI Mode (www.google.com/ai and udm=50) with session cookie persistence.
+• Adaptive icon — a zodiac glyph filled with a yellow-to-red-to-blue-to-green gradient on white. The glyph is a public-domain astrology symbol.
 • Material 3 theme with light and dark mode support.
 • Navbar color adapts to device type, orientation, and theme: dark mode uses #0F0F0F on tablet landscape and OLED black #000000 elsewhere; light mode uses #FDFCFC.
 • Loading screen with the Webmini logo that fades out smoothly after the first page load.
@@ -35,8 +35,8 @@ Hidden Settings (Material 3 UI)
 File handling & sharing
 
 • Long-press image menu with Share / Download options.
-• Share-to-Webmini: receive shared text/files from any app (ACTION_SEND, labelled "Send to Webmini").
-• Ask Webmini: appears in Android's text-selection menu (ACTION_PROCESS_TEXT), copies text to the clipboard for pasting.
+• Share-to-Webmini: receive shared files from any app (ACTION_SEND, labelled "Send to Webmini").
+• Ask Webmini: appears in Android's text-selection menu (ACTION_PROCESS_TEXT) and in text shares. The text opens as a Google AI Mode query (udm=50).
 
 Known limitations
 

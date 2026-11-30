@@ -1,8 +1,8 @@
 # Webmini
 
-An Android app that wraps [Gemini](https://gemini.google.com/app) in a WebView, with extras:
+An Android app that wraps [Google Search AI Mode](https://www.google.com/ai) in a WebView, with extras:
 
-- **Adaptive icon** — the Gemini zodiac symbol filled with a yellow→red→blue→green gradient, on a white background. A trademark-safe knockoff: the glyph is a public-domain astrology symbol, not the proprietary Gemini sparkle.
+- **Adaptive icon** — a zodiac glyph filled with a yellow→red→blue→green gradient, on a white background. The glyph is a public-domain astrology symbol.
 - **Material 3 theme** with light/dark mode support
 - **Navbar color** adapts to device type + orientation + theme:
   - Dark mode: `#0F0F0F` on tablet landscape (desktop-style layout), OLED black `#000000` elsewhere
@@ -10,14 +10,14 @@ An Android app that wraps [Gemini](https://gemini.google.com/app) in a WebView, 
 - **Loading screen** with the Webmini logo that fades out smoothly after first page load
 - **Blob: URL download support** — downloads code files, images, and other attachments that use `blob:` URLs (including `blob:null/...` from sandboxed iframes) via `WebViewCompat.addDocumentStartJavaScript`
 - **Long-press image menu** with Share / Download options (downloads the preview image — see warning in the dialog)
-- **Share-to-Webmini** — share text or files from other apps directly into the wrapped site
+- **Share-to-Webmini** — share text from other apps to open an AI Mode query (`udm=50`), or share files to attach from the page
 - **Hidden Settings menu** with:
   - WebView switcher (pick which WebView implementation to use — Thorium recommended)
   - Desktop mode toggle
   - Performance optimizations (GPU blocklist bypass, surface control)
   - Update checker
 
-> **Webmini is an independent, unofficial client.** It is not affiliated with, endorsed by, or sponsored by Google. The Webmini name, icon (the Gemini zodiac glyph with a gradient fill), and source code are this project's own — they do not use the Gemini trademark or the proprietary Gemini sparkle logo. Webmini simply loads the public `gemini.google.com` website inside an Android WebView, the same way any general-purpose browser would.
+> **Webmini is an independent, unofficial client.** It is not affiliated with, endorsed by, or sponsored by Google. The Webmini name, icon, and source code are this project's own. Webmini loads the public Google Search AI Mode page (`https://www.google.com/ai`, and `https://www.google.com/search` with `udm=50`) inside an Android WebView, the same way any general-purpose browser would.
 
 ## Build
 
@@ -70,7 +70,7 @@ When a newer release is found, the app opens the release's download page in the 
 
 ## Customization
 
-- **Web URL**: edit `URL` in `app/src/main/java/com/webmini/app/MainActivity.java`
+- **Web URL**: edit `URL` in `app/src/main/java/com/webmini/app/MainActivity.java` (`https://www.google.com/ai`). Shared text opens `https://www.google.com/search?udm=50&q=...`.
 - **App name**: edit `app_name` in `app/src/main/res/values/strings.xml`
 - **App icon**: edit `app/src/main/res/drawable/ic_launcher_foreground.xml` (vector drawable with gradient) and regenerate the PNG fallbacks, or just replace the `ic_launcher.png` files under `app/src/main/res/mipmap-*/`
 - **Version**: edit `versionCode` / `versionName` in `app/build.gradle`
@@ -81,7 +81,7 @@ Based on [WebGPT](https://github.com/MrHuaweiFan/WebGPT).
 
 ## License
 
-Webmini is free software released under the **MIT License** — see [LICENSE](LICENSE) for the full text. The Webmini name and icon are this project's own and do not infringe any third-party trademark. "Gemini" is a trademark of Google LLC; this project is not affiliated with Google and merely loads the public `gemini.google.com` website inside an Android WebView.
+Webmini is free software released under the **MIT License** — see [LICENSE](LICENSE) for the full text. The Webmini name and icon are this project's own and do not infringe any third-party trademark. This project is not affiliated with Google and loads the public Google Search AI Mode page inside an Android WebView.
 
 ## F-Droid metadata
 
@@ -104,4 +104,4 @@ fastlane/metadata/android/en-US/
 See [Submitting to F-Droid — Quick Start Guide](https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/)
 for the official spec.
 
-Gemini WebApp for Android repo is now private to avoid any brand infringement.
+This project loads the public Google Search AI Mode page. It is not a Google product.

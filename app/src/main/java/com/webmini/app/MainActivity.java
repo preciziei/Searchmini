@@ -26,6 +26,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
@@ -49,6 +50,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class MainActivity extends Activity {
@@ -57,7 +59,7 @@ public class MainActivity extends Activity {
     private static final String PREFS_NAME = "webmini_prefs";
     private static final String KEY_DESKTOP_MODE = "desktop_mode";
 
-    private static final String URL = "https://gemini.google.com/app";
+    private static final String URL = "https://www.google.com/ai";
 
     private static final String UA_DESKTOP =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -247,12 +249,20 @@ public class MainActivity extends Activity {
         // per install; dismissed with "Understood".
         WelcomeDialog.showIfNeeded(this);
 
-        // Process share-from-outside intent if any
+        // Shared text becomes the first URL so the home page does not
+        // replace it. Shared files are staged for the next file chooser.
         Intent launchIntent = getIntent();
+        String startUrl = URL;
         if (launchIntent != null) {
-            handleShareIntent(launchIntent);
+            String sharedText = extractSharedText(launchIntent);
+            if (sharedText != null) {
+                startUrl = buildAiModeQueryUrl(sharedText);
+            } else {
+                handleSharedFileIntent(launchIntent);
+            }
         }
 
+        final String initialUrl = startUrl;
         if (desktopMode) {
             CookieManager.getInstance().removeAllCookies(new ValueCallback<Boolean>() {
                 @Override
@@ -261,11 +271,11 @@ public class MainActivity extends Activity {
                     webview.clearCache(true);
                     webview.clearHistory();
                     WebStorage.getInstance().deleteAllData();
-                    loadUrlWithHeaders(webview, URL);
+                    loadUrlWithHeaders(webview, initialUrl);
                 }
             });
         } else {
-            loadUrlWithHeaders(webview, URL);
+            loadUrlWithHeaders(webview, initialUrl);
         }
     }
 
@@ -338,50 +348,96 @@ public class MainActivity extends Activity {
 
     /**
      * Handle an incoming ACTION_SEND or ACTION_PROCESS_TEXT intent.
-     * Saves the text/file for later injection after the WebView loads.
+     * Text opens an AI Mode query. Files are staged for the page's file chooser.
      */
     private void handleShareIntent(Intent intent) {
         if (intent == null || intent.getAction() == null) return;
-        String action = intent.getAction();
-        Log.i(TAG, "handleShareIntent: action=" + action + ", type=" + intent.getType());
+        Log.i(TAG, "handleShareIntent: action=" + intent.getAction() + ", type=" + intent.getType());
 
-        String sharedText = null;
-        Uri sharedFileUri = null;
-        String sharedFileMime = null;
-
-        if (Intent.ACTION_SEND.equals(action)) {
-            String type = intent.getType();
-            if (type != null && type.startsWith("text/") && intent.getStringExtra(Intent.EXTRA_TEXT) != null) {
-                sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
-            } else {
-                Uri fileUri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-                if (fileUri != null) {
-                    sharedFileUri = fileUri;
-                    sharedFileMime = type != null ? type : "*/*";
-                }
-            }
-        } else if (Intent.ACTION_PROCESS_TEXT.equals(action)) {
-            CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
-            if (text != null) {
-                sharedText = text.toString();
-            }
-        }
-
+        String sharedText = extractSharedText(intent);
         if (sharedText != null) {
             handleSharedText(sharedText);
-        } else if (sharedFileUri != null) {
-            handleSharedFile(sharedFileUri, sharedFileMime);
+            return;
+        }
+        handleSharedFileIntent(intent);
+    }
+
+    /**
+     * Text from ACTION_SEND (text/*) or ACTION_PROCESS_TEXT, or null.
+     */
+    private String extractSharedText(Intent intent) {
+        if (intent == null || intent.getAction() == null) return null;
+        String action = intent.getAction();
+        if (Intent.ACTION_SEND.equals(action)) {
+            String type = intent.getType();
+            if (type != null && type.startsWith("text/")
+                    && intent.getStringExtra(Intent.EXTRA_TEXT) != null) {
+                return intent.getStringExtra(Intent.EXTRA_TEXT);
+            }
+            return null;
+        }
+        if (Intent.ACTION_PROCESS_TEXT.equals(action)) {
+            CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
+            return text != null ? text.toString() : null;
+        }
+        return null;
+    }
+
+    private void handleSharedFileIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        String type = intent.getType();
+        if (type != null && type.startsWith("text/")
+                && intent.getStringExtra(Intent.EXTRA_TEXT) != null) {
+            return;
+        }
+        Uri fileUri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        if (fileUri != null) {
+            handleSharedFile(fileUri, type != null ? type : "*/*");
         }
     }
 
     /**
-     * Handle shared text — copy to clipboard and load the site.
-     * User pastes manually into the prompt box.
+     * Open a shared prompt directly in AI Mode.
+     * https://www.google.com/search?udm=50&q=...&hl=...&gl=...
+     * gl is omitted when the device has no country. hl is a lowercase ISO 639 code.
      */
     private void handleSharedText(String text) {
         Log.i(TAG, "handleSharedText: " + (text.length() > 80 ? text.substring(0, 80) + "..." : text));
-        copyToClipboard(text);
-        loadUrlWithHeaders(webview, URL);
+        if (webview != null) {
+            loadUrlWithHeaders(webview, buildAiModeQueryUrl(text));
+        }
+    }
+
+    private static String buildAiModeQueryUrl(String query) {
+        Uri.Builder builder = Uri.parse("https://www.google.com/search").buildUpon()
+                .appendQueryParameter("udm", "50")
+                .appendQueryParameter("q", query == null ? "" : query);
+        String hl = isoLanguage();
+        if (!hl.isEmpty()) {
+            builder.appendQueryParameter("hl", hl);
+        }
+        String gl = Locale.getDefault().getCountry();
+        if (gl != null) {
+            gl = gl.toLowerCase(Locale.ROOT).trim();
+            if (!gl.isEmpty()) {
+                builder.appendQueryParameter("gl", gl);
+            }
+        }
+        return builder.build().toString();
+    }
+
+    /**
+     * Lowercase ISO 639 language. Maps Android's obsolete codes (iw/in/ji)
+     * onto the current ISO codes Google Search expects.
+     */
+    private static String isoLanguage() {
+        String hl = Locale.getDefault().getLanguage();
+        if (hl == null) return "";
+        hl = hl.toLowerCase(Locale.ROOT).trim();
+        if ("iw".equals(hl)) return "he";
+        if ("in".equals(hl)) return "id";
+        if ("ji".equals(hl)) return "yi";
+        return hl;
     }
 
     private void copyToClipboard(String text) {
@@ -453,7 +509,7 @@ public class MainActivity extends Activity {
 
                 final String finalFileName = fileName;
                 runOnUiThread(() -> Toast.makeText(this,
-                        "Tap + in Webmini to attach: " + finalFileName,
+                        "File ready. Use the attach button on the page to add: " + finalFileName,
                         Toast.LENGTH_LONG).show());
 
             } catch (Exception e) {
@@ -486,6 +542,22 @@ public class MainActivity extends Activity {
 
     private void loadUrlWithHeaders(WebView view, String url) {
         view.loadUrl(url, extraHeaders);
+    }
+
+    /**
+     * Referer for HttpURLConnection downloads. Uses the WebView's current
+     * page, and the AI Mode entry URL when that page is not available yet.
+     */
+    private String refererFor(WebView source) {
+        try {
+            WebView view = source != null ? source : webview;
+            if (view != null) {
+                String current = view.getUrl();
+                if (current != null && !current.isEmpty()) return current;
+            }
+        } catch (Exception ignored) {
+        }
+        return URL;
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -686,6 +758,7 @@ public class MainActivity extends Activity {
         }
         final String cookies = CookieManager.getInstance().getCookie(url);
         final String userAgent = webview.getSettings().getUserAgentString();
+        final String referer = refererFor(webview);
 
         new Thread(() -> {
             HttpURLConnection conn = null;
@@ -699,7 +772,7 @@ public class MainActivity extends Activity {
                 conn.setReadTimeout(60000);
                 if (cookies != null) conn.setRequestProperty("Cookie", cookies);
                 conn.setRequestProperty("User-Agent", userAgent);
-                conn.setRequestProperty("Referer", "https://gemini.google.com/app");
+                conn.setRequestProperty("Referer", referer);
                 conn.setRequestProperty("Accept", "image/*,*/*");
 
                 int code = conn.getResponseCode();
@@ -850,27 +923,23 @@ public class MainActivity extends Activity {
             @Override
             public boolean onCreateWindow(WebView view, boolean isDialog,
                                           boolean isUserGesture, Message resultMsg) {
-                // Use the original createPopup approach (v4.0/v4.1).
-                // The window.open JS override handles external links (X, Reddit, LinkedIn)
-                // BEFORE they reach onCreateWindow. Internal popups (share menu, OAuth)
-                // go through createPopup which creates a proper popup WebView.
+                // target=_blank (citation cards, OAuth, the share sheet) arrives
+                // here. createPopup applies the same in-app / external policy
+                // as the main WebView.
                 return createPopup(resultMsg);
             }
         });
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
+                return shouldOverrideRequest(v, request);
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
             public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                if (url == null) return false;
-                // External links (X, Reddit, LinkedIn, etc.) → open in browser
-                Uri uri;
-                try { uri = Uri.parse(url); } catch (Exception e) { return false; }
-                String host = uri.getHost();
-                if (host != null && !isAllowedHost(host)) {
-                    openUrlInBrowser(url);
-                    return true;
-                }
-                return false;
+                return shouldOverrideUrl(v, url);
             }
 
             @Override
@@ -898,14 +967,14 @@ public class MainActivity extends Activity {
                 CookieManager.getInstance().flush();
                 injectAllOverrides(v);
 
-                // Only fade out the loading overlay when we've actually landed
-                // on the app page — not on intermediate auth/redirect
-                // pages (accounts.google.com, etc.). This prevents the overlay
-                // from fading out to show a redirect page, then flashing back
-                // when the redirect target loads.
-                Uri uri = Uri.parse(url);
-                String host = uri != null ? uri.getHost() : null;
-                boolean isWebminiApp = host != null && (host.equals("gemini.google.com") || host.endsWith(".gemini.google.com"));
+                // Fade the overlay out only after an AI Mode page (/ai or udm=50).
+                // Auth and consent hide it without marking the first load
+                // complete: the overlay is clickable and would block Agree
+                // or sign-in, so the AI Mode page would never be reached.
+                if (loadingOverlay != null && !initialLoadComplete && isAuthPageUrl(url)) {
+                    loadingOverlay.setVisibility(View.GONE);
+                    if (loadingLogo != null) loadingLogo.clearAnimation();
+                }
 
                 // On every page finish (not just the first), make sure the
                 // overlay is hidden if it somehow got stuck visible.
@@ -914,7 +983,7 @@ public class MainActivity extends Activity {
                     loadingOverlay.setVisibility(View.GONE);
                     if (loadingLogo != null) loadingLogo.clearAnimation();
                 }
-                if (loadingOverlay != null && !initialLoadComplete && isWebminiApp) {
+                if (loadingOverlay != null && !initialLoadComplete && isInAppAiModeUrl(url)) {
                     // First landing on the app page: mark initial load
                     // complete IMMEDIATELY (before the fade-out animation) so
                     // any SPA navigation that fires onPageStarted during the
@@ -1072,7 +1141,7 @@ public class MainActivity extends Activity {
         // data: URLs — Java's URL.openConnection can't handle these either,
         // but we already have the bytes inline. Decode and save directly.
         if (url != null && url.startsWith("data:")) {
-            saveDataUrlToDownloads(url, "gemini_image_");
+            saveDataUrlToDownloads(url, "aimode_image_");
             return;
         }
         // blob: URLs can't be opened via Java's HttpURLConnection — fetch the
@@ -1083,12 +1152,13 @@ public class MainActivity extends Activity {
                     Toast.makeText(this, "Failed to load image", Toast.LENGTH_LONG).show();
                     return;
                 }
-                saveDataUrlToDownloads(dataUrl, "gemini_image_");
+                saveDataUrlToDownloads(dataUrl, "aimode_image_");
             });
             return;
         }
         final String cookies = CookieManager.getInstance().getCookie(url);
         final String userAgent = webview.getSettings().getUserAgentString();
+        final String referer = refererFor(webview);
         new Thread(() -> {
             HttpURLConnection conn = null;
             InputStream in = null;
@@ -1101,7 +1171,7 @@ public class MainActivity extends Activity {
                 conn.setReadTimeout(60000);
                 if (cookies != null) conn.setRequestProperty("Cookie", cookies);
                 conn.setRequestProperty("User-Agent", userAgent);
-                conn.setRequestProperty("Referer", "https://gemini.google.com/app");
+                conn.setRequestProperty("Referer", referer);
                 conn.setRequestProperty("Accept", "image/*,*/*");
                 int code = conn.getResponseCode();
                 if (code < 200 || code >= 400) {
@@ -1115,7 +1185,7 @@ public class MainActivity extends Activity {
                 if (mime.contains("jpeg") || mime.contains("jpg")) ext = ".jpg";
                 else if (mime.contains("webp")) ext = ".webp";
                 else if (mime.contains("gif")) ext = ".gif";
-                String fileName = "gemini_image_" + System.currentTimeMillis() + ext;
+                String fileName = "aimode_image_" + System.currentTimeMillis() + ext;
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     android.content.ContentResolver resolver = getContentResolver();
@@ -1177,7 +1247,7 @@ public class MainActivity extends Activity {
                 webView.evaluateJavascript(js, null);
                 return;
             }
-            downloadWithCookies(url, userAgent, contentDisposition, mimetype);
+            downloadWithCookies(webView, url, userAgent, contentDisposition, mimetype);
         });
     }
 
@@ -1397,7 +1467,7 @@ public class MainActivity extends Activity {
      * folder. Picks a sensible extension based on the data URL's mime type.
      *
      * @param dataUrl   the data: URL to save
-     * @param namePrefix prefix for the filename (e.g. "gemini_image_")
+     * @param namePrefix prefix for the filename (e.g. "aimode_image_")
      */
     private void saveDataUrlToDownloads(String dataUrl, String namePrefix) {
         if (dataUrl == null || dataUrl.isEmpty() || !dataUrl.startsWith("data:")) {
@@ -1477,11 +1547,12 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void downloadWithCookies(String url, String userAgent, String contentDisposition,
-                                     String mimetype) {
+    private void downloadWithCookies(WebView source, String url, String userAgent,
+                                     String contentDisposition, String mimetype) {
         final String fileName = guessFilenameFromDownload(url, contentDisposition, mimetype);
         final String cookies = CookieManager.getInstance().getCookie(url);
         final String finalMimetype = mimetype != null ? mimetype : "application/octet-stream";
+        final String referer = refererFor(source);
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
                 && ContextCompat.checkSelfPermission(this, android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -1492,11 +1563,11 @@ public class MainActivity extends Activity {
         }
 
         Toast.makeText(this, "Downloading: " + fileName, Toast.LENGTH_SHORT).show();
-        saveFileWithCookies(url, userAgent, cookies, fileName, finalMimetype);
+        saveFileWithCookies(url, userAgent, cookies, fileName, finalMimetype, referer);
     }
 
     private void saveFileWithCookies(String url, String userAgent, String cookies,
-                                     String fileName, String mimetype) {
+                                     String fileName, String mimetype, String referer) {
         new Thread(() -> {
             HttpURLConnection conn = null;
             InputStream input = null;
@@ -1514,7 +1585,7 @@ public class MainActivity extends Activity {
                     conn.setRequestProperty("Cookie", cookies);
                 }
                 conn.setRequestProperty("Accept", "*/*");
-                conn.setRequestProperty("Referer", "https://gemini.google.com/app");
+                conn.setRequestProperty("Referer", referer != null ? referer : URL);
 
                 int responseCode = conn.getResponseCode();
                 if (responseCode < 200 || responseCode >= 400) {
@@ -1677,7 +1748,7 @@ public class MainActivity extends Activity {
                         + jsonString(finalMime) + "); }";
                 popup.evaluateJavascript(js, null);
             } else {
-                downloadWithCookies(url, userAgent, contentDisposition, mimetype);
+                downloadWithCookies(popup, url, userAgent, contentDisposition, mimetype);
             }
             // Close the popup after triggering the download
             removePopup(popup);
@@ -1685,21 +1756,14 @@ public class MainActivity extends Activity {
 
         popup.setWebViewClient(new WebViewClient() {
             @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
+                return shouldOverrideRequest(v, request);
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
             public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                if (url == null) return false;
-                // External links → open in browser
-                Uri uri;
-                try { uri = Uri.parse(url); } catch (Exception e) { return false; }
-                String host = uri.getHost();
-                if (host != null && !isAllowedHost(host)) {
-                    // Hide the popup BEFORE starting the browser intent, so
-                    // there's no white flash from the popup's blank page
-                    // during the activity transition.
-                    popup.setVisibility(View.INVISIBLE);
-                    openUrlInBrowser(url);
-                    return true;
-                }
-                return false;
+                return shouldOverrideUrl(v, url);
             }
 
             @Override
@@ -1707,9 +1771,9 @@ public class MainActivity extends Activity {
                 super.onPageFinished(v, url);
                 CookieManager.getInstance().flush();
                 injectAllOverrides(v);
-                Uri uri = Uri.parse(url);
-                String host = uri.getHost();
-                if (host != null && (host.equals("gemini.google.com") || host.endsWith(".gemini.google.com")) && !url.contains("/auth/")) {
+                // Fold an AI Mode page back into the main WebView. Auth and
+                // consent popups stay open until they reach that page.
+                if (isInAppAiModeUrl(url)) {
                     loadUrlWithHeaders(webview, url);
                     removePopup(popup);
                 }
@@ -1886,23 +1950,268 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
     /**
-     * DNS-boundary check for allowed hosts. Accepts exactly the listed domain
-     * or any subdomain of it (e.g. "google.com" or "gemini.google.com"), but
-     * NOT unrelated domains like "evilgoogle.com".
+     * API 24+ entry. Subframe loads stay in the WebView. Redirects are visible
+     * here, so a Google hop is not mistaken for a citation click.
      */
-    private static boolean isAllowedHost(String host) {
-        if (host == null) return false;
-        String[] allowed = {
-            "google.com",
-            "gstatic.com",
-            "googleusercontent.com"
-        };
-        for (String domain : allowed) {
-            if (host.equals(domain) || host.endsWith("." + domain)) {
+    private boolean shouldOverrideRequest(WebView view, WebResourceRequest request) {
+        if (request == null || request.getUrl() == null) return false;
+        return handleNavigation(view, request.getUrl().toString(),
+                request.isForMainFrame(), request.isRedirect());
+    }
+
+    /**
+     * Pre-API 24 entry. Newer WebView calls {@link #shouldOverrideRequest}.
+     * Returning false there avoids handling the same navigation twice, which
+     * would drop the redirect flag and bounce follow-up searches out.
+     */
+    @SuppressWarnings("deprecation")
+    private boolean shouldOverrideUrl(WebView view, String url) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) return false;
+        return handleNavigation(view, url, true, false);
+    }
+
+    /**
+     * @return true when this WebView must not load the URL
+     */
+    private boolean handleNavigation(WebView source, String url, boolean isMainFrame, boolean isRedirect) {
+        if (url == null || !isMainFrame) return false;
+        Uri uri;
+        try {
+            uri = Uri.parse(url);
+        } catch (Exception e) {
+            return false;
+        }
+        String scheme = uri.getScheme();
+        if (scheme == null) return false;
+        scheme = scheme.toLowerCase(Locale.ROOT);
+        if (!"http".equals(scheme) && !"https".equals(scheme)) {
+            if ("intent".equals(scheme) || "mailto".equals(scheme) || "market".equals(scheme)
+                    || "tel".equals(scheme) || "sms".equals(scheme)) {
+                leaveWebView(source, url);
                 return true;
             }
+            return false;
         }
-        return false;
+
+        String current = null;
+        try {
+            if (source != null) current = source.getUrl();
+        } catch (Exception ignored) {
+        }
+
+        // google.<tld>/url?q=https://publisher.example/... is a citation.
+        // Unwrap it. If the target is itself an AI Mode or follow-up search,
+        // let the WebView follow the redirect instead of leaving the app.
+        if (!isRedirect && isGoogleRedirector(uri)) {
+            String target = googleRedirectTarget(uri);
+            if (target == null || target.isEmpty()) return false;
+            Uri targetUri;
+            try {
+                targetUri = Uri.parse(target);
+            } catch (Exception e) {
+                leaveWebView(source, url);
+                return true;
+            }
+            if (staysInApp(targetUri, current, false)) return false;
+            leaveWebView(source, target);
+            return true;
+        }
+
+        if (staysInApp(uri, current, isRedirect)) return false;
+        leaveWebView(source, url);
+        return true;
+    }
+
+    private void leaveWebView(WebView source, String url) {
+        if (source != null && source != webview) {
+            source.setVisibility(View.INVISIBLE);
+            source.post(() -> removePopup(source));
+        }
+        openUrlInBrowser(url);
+    }
+
+    /**
+     * Main-frame URLs that belong to the AI Mode session.
+     * Follow-up queries and pagination are /search navigations, including
+     * ones that keep udm=50 and ones that only add start=. Redirects between
+     * google.<tld> hosts stay inside so a ccTLD hop is not opened outside.
+     */
+    private boolean staysInApp(Uri uri, String currentUrl, boolean isRedirect) {
+        String host = uri.getHost();
+        if (host == null) return false;
+        if (isAuthHost(host) || isAssetHost(host)) return true;
+        if (!isGoogleSearchHost(host)) return false;
+        if (isRedirect) return true;
+        if (isAiModeUrl(uri)) return true;
+        if (isSearchContinuation(uri)) return true;
+        if (isInSessionSearchNavigation(uri, currentUrl)) return true;
+        if (isInitialGoogleHop(uri, currentUrl)) return true;
+        String path = pathOf(uri);
+        return path.equals("/sorry") || path.startsWith("/sorry/")
+                || path.startsWith("/httpservice/");
+    }
+
+    private static boolean isInAppAiModeUrl(String url) {
+        if (url == null) return false;
+        Uri uri;
+        try {
+            uri = Uri.parse(url);
+        } catch (Exception e) {
+            return false;
+        }
+        return uri.getHost() != null && isGoogleSearchHost(uri.getHost()) && isAiModeUrl(uri);
+    }
+
+    private static boolean isAuthPageUrl(String url) {
+        if (url == null) return false;
+        Uri uri;
+        try {
+            uri = Uri.parse(url);
+        } catch (Exception e) {
+            return false;
+        }
+        return uri.getHost() != null && isAuthHost(uri.getHost());
+    }
+
+    /** /ai, or any Google Search URL carrying udm=50. */
+    private static boolean isAiModeUrl(Uri uri) {
+        if (uri == null) return false;
+        if ("50".equals(uri.getQueryParameter("udm"))) return true;
+        String path = pathOf(uri);
+        return path.equals("/ai") || path.startsWith("/ai/");
+    }
+
+    /**
+     * Pagination and next/previous links on AI Mode or an untagged /search.
+     * A different udm (images, news, and the rest) is not a follow-up.
+     */
+    private static boolean isSearchContinuation(Uri uri) {
+        if (!isSearchPath(uri) || !isAiModeOrUntagged(uri)) return false;
+        String start = uri.getQueryParameter("start");
+        if (start != null && !start.isEmpty()) return true;
+        String sa = uri.getQueryParameter("sa");
+        if (sa == null) return false;
+        sa = sa.toUpperCase(Locale.ROOT);
+        return sa.equals("N") || sa.equals("P");
+    }
+
+    /**
+     * Follow-up query fired while the WebView is already on AI Mode.
+     * /search stays when it still carries udm=50 or no udm at all. Switching
+     * to another search mode, or to Maps/News, still leaves the app.
+     */
+    private static boolean isInSessionSearchNavigation(Uri uri, String currentUrl) {
+        if (currentUrl == null || currentUrl.isEmpty()) return false;
+        String path = pathOf(uri);
+        boolean aiPath = path.equals("/ai") || path.startsWith("/ai/");
+        boolean async = path.equals("/async") || path.startsWith("/async/");
+        if (!aiPath && !isSearchPath(uri) && !async) return false;
+        if (isSearchPath(uri) && !isAiModeOrUntagged(uri)) return false;
+        Uri current;
+        try {
+            current = Uri.parse(currentUrl);
+        } catch (Exception e) {
+            return false;
+        }
+        if (current.getHost() == null || !isGoogleSearchHost(current.getHost())) return false;
+        return isAiModeUrl(current);
+    }
+
+    private static boolean isSearchPath(Uri uri) {
+        String path = pathOf(uri);
+        return path.equals("/search") || path.startsWith("/search/");
+    }
+
+    /** udm=50, or a /search URL that did not switch to another mode. */
+    private static boolean isAiModeOrUntagged(Uri uri) {
+        String udm = uri.getQueryParameter("udm");
+        return udm == null || udm.isEmpty() || "50".equals(udm);
+    }
+
+    /**
+     * First-load redirects often report a blank current URL and isRedirect
+     * false. Keep google.<tld> /ai, /search, and the bare host inside.
+     */
+    private static boolean isInitialGoogleHop(Uri uri, String currentUrl) {
+        if (!isBlankPage(currentUrl)) return false;
+        String path = pathOf(uri);
+        if (path.isEmpty() || path.equals("/")
+                || path.equals("/ai") || path.startsWith("/ai/")) {
+            return true;
+        }
+        return isSearchPath(uri) && isAiModeOrUntagged(uri);
+    }
+
+    private static boolean isBlankPage(String url) {
+        if (url == null || url.isEmpty()) return true;
+        return url.startsWith("about:");
+    }
+
+    private static boolean isGoogleRedirector(Uri uri) {
+        if (uri.getHost() == null || !isGoogleSearchHost(uri.getHost())) return false;
+        String path = pathOf(uri);
+        return path.equals("/url") || path.startsWith("/url/") || path.equals("/imgres");
+    }
+
+    private static String googleRedirectTarget(Uri uri) {
+        String target = firstNonEmpty(
+                uri.getQueryParameter("q"),
+                uri.getQueryParameter("url"),
+                uri.getQueryParameter("imgurl"));
+        if (target == null) return null;
+        target = target.trim();
+        if (!target.startsWith("http://") && !target.startsWith("https://")) return null;
+        return target;
+    }
+
+    private static String firstNonEmpty(String... values) {
+        if (values == null) return null;
+        for (String value : values) {
+            if (value != null && !value.isEmpty()) return value;
+        }
+        return null;
+    }
+
+    private static String pathOf(Uri uri) {
+        String path = uri.getPath();
+        return path == null ? "" : path;
+    }
+
+    /**
+     * www.google.com, google.de, google.co.uk, google.com.au, and the same
+     * shapes for other ccTLDs. Not mail.google.com, and not google.com.evil.com.
+     */
+    private static boolean isGoogleSearchHost(String host) {
+        host = stripWww(host);
+        if (host == null) return false;
+        return host.matches("google\\.(com|co\\.[a-z]{2}|com\\.[a-z]{2}|[a-z]{2,3})");
+    }
+
+    /** accounts.google.tld, consent.google.tld, and myaccount.google.com. */
+    private static boolean isAuthHost(String host) {
+        host = stripWww(host);
+        if (host == null) return false;
+        if (host.startsWith("accounts.")) return isGoogleSearchHost(host.substring("accounts.".length()));
+        if (host.startsWith("consent.")) return isGoogleSearchHost(host.substring("consent.".length()));
+        return host.equals("myaccount.google.com") || host.endsWith(".myaccount.google.com");
+    }
+
+    /** Image and file hosts. Downloads use the WebView cookie jar. */
+    private static boolean isAssetHost(String host) {
+        if (host == null) return false;
+        host = host.toLowerCase(Locale.ROOT);
+        if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+        return host.equals("gstatic.com") || host.endsWith(".gstatic.com")
+                || host.equals("googleusercontent.com") || host.endsWith(".googleusercontent.com")
+                || host.equals("usercontent.google.com") || host.endsWith(".usercontent.google.com");
+    }
+
+    private static String stripWww(String host) {
+        if (host == null) return null;
+        host = host.toLowerCase(Locale.ROOT);
+        if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+        if (host.startsWith("www.")) host = host.substring(4);
+        return host;
     }
 
 }

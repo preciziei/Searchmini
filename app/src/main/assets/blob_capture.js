@@ -8,7 +8,7 @@
 // Strategy:
 // - Override URL.createObjectURL in EVERY frame
 // - EAGERLY read the blob via FileReader.readAsDataURL at creation time
-//   (not at click time — Gemini may revoke the blob URL before the user clicks)
+//   (not at click time — the page may revoke the blob URL before the user clicks)
 // - Main frame: store blob data in window.__blobRefs
 // - Iframes: send blob data to parent via postMessage (works cross-origin)
 // - Main frame: listen for postMessage, store in window.__blobRefs

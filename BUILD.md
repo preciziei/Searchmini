@@ -52,10 +52,12 @@ The APKs land in `app/build/outputs/apk/{debug,release}/`.
 
 ## Customizing the app
 
-- **Web URL**: edit `String url = "https://gemini.google.com/app";` in
+- **Web URL**: edit `URL` (`https://www.google.com/ai`) in
   `app/src/main/java/com/webmini/app/MainActivity.java`.
-- **Allowed hostname for in-app navigation**: edit `hostname = "gemini.google.com";`
-  in `MyWebViewClient.java`.
+  Shared text uses `https://www.google.com/search?udm=50&q=...`.
+- **In-app navigation**: `staysInApp()` in `MainActivity.java` keeps `/ai`,
+  `udm=50` searches, follow-up `/search` queries, pagination, and Google
+  sign-in/consent inside the WebView. Other links open in the browser.
 - **App name**: edit `<string name="app_name">Webmini</string>` in
   `app/src/main/res/values/strings.xml`.
 - **App icon**: edit `app/src/main/res/drawable/ic_launcher_foreground.xml` (vector drawable)
