@@ -1,4 +1,4 @@
-package com.webmini.app.webview;
+package com.searchmini.app.webview;
 
 import android.content.Context;
 import android.content.pm.PackageInfo;
@@ -6,7 +6,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
 import android.os.IBinder;
 
-import com.webmini.app.BuildConfig;
+import com.searchmini.app.BuildConfig;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;

@@ -1,12 +1,12 @@
-package com.webmini.app.webview;
+package com.searchmini.app.webview;
 
 import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 
-import com.webmini.app.App;
-import com.webmini.app.R;
+import com.searchmini.app.App;
+import com.searchmini.app.R;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 /**

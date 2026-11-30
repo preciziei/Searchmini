@@ -1,4 +1,4 @@
-package com.webmini.app;
+package com.searchmini.app;
 
 import android.app.Application;
 import android.content.Context;
@@ -6,9 +6,9 @@ import android.content.SharedPreferences;
 import android.util.Log;
 import android.widget.Toast;
 
-import com.webmini.app.webview.CrashTracker;
-import com.webmini.app.webview.Hooker;
-import com.webmini.app.webview.WebViewUtil;
+import com.searchmini.app.webview.CrashTracker;
+import com.searchmini.app.webview.Hooker;
+import com.searchmini.app.webview.WebViewUtil;
 
 /**
  * Application subclass.
@@ -33,8 +33,8 @@ import com.webmini.app.webview.WebViewUtil;
  */
 public class App extends Application {
 
-    private static final String TAG = "WebminiApp";
-    public static final String PREFS_NAME = "webmini_prefs";
+    private static final String TAG = "SearchminiApp";
+    public static final String PREFS_NAME = "searchmini_prefs";
 
     @Override
     public void onCreate() {

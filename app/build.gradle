@@ -1,11 +1,11 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace 'com.webmini.app'
+    namespace 'com.searchmini.app'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.webmini.app"
+        applicationId "com.searchmini.app"
         minSdk 21
         targetSdk 34
         versionCode 25

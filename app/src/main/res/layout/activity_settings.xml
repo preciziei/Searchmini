@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:layout_marginBottom="28dp"
-            android:text="Webmini for Android"
+            android:text="Searchmini for Android"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="14sp" />
 
@@ -461,7 +461,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="com.webmini.app"
+                        android:text="com.searchmini.app"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="13sp"
                         android:fontFamily="monospace" />

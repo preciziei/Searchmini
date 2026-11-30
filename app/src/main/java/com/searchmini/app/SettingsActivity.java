@@ -1,4 +1,4 @@
-package com.webmini.app;
+package com.searchmini.app;
 
 import android.app.Activity;
 import android.content.DialogInterface;
@@ -15,15 +15,15 @@ import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.webmini.app.webview.UpdateChecker;
-import com.webmini.app.webview.WebViewManagerDialog;
+import com.searchmini.app.webview.UpdateChecker;
+import com.searchmini.app.webview.WebViewManagerDialog;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.io.File;
 
 public class SettingsActivity extends Activity {
 
-    private static final String PREFS_NAME = "webmini_prefs";
+    private static final String PREFS_NAME = "searchmini_prefs";
     private static final String KEY_DESKTOP_MODE = "desktop_mode";
 
     private Button checkUpdateButton;

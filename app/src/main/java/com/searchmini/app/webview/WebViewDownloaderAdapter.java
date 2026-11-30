@@ -1,4 +1,4 @@
-package com.webmini.app.webview;
+package com.searchmini.app.webview;
 
 import android.content.Context;
 import android.view.LayoutInflater;
@@ -8,7 +8,7 @@ import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.webmini.app.R;
+import com.searchmini.app.R;
 import com.google.android.material.button.MaterialButton;
 
 /**

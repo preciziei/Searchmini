@@ -1,4 +1,4 @@
-package com.webmini.app.webview;
+package com.searchmini.app.webview;
 
 import android.content.pm.PackageInfo;
 import android.os.IBinder;

@@ -1,4 +1,4 @@
-package com.webmini.app.webview;
+package com.searchmini.app.webview;
 
 import android.util.Log;
 
@@ -27,7 +27,7 @@ public final class UpdateChecker {
 
     private static final String REPO_API =
             "https://api.github.com/repos/MrHuaweiFan/Webmini/releases";
-    private static final String USER_AGENT = "Webmini-Android-Updater/1.0";
+    private static final String USER_AGENT = "Searchmini-Android-Updater/1.0";
 
     public interface Callback {
         /**

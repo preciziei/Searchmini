@@ -1,6 +1,6 @@
-package com.webmini.app;
+package com.searchmini.app;
 
-import com.webmini.app.BuildConfig;
+import com.searchmini.app.BuildConfig;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -38,10 +38,10 @@ import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
-import com.webmini.app.webview.CrashTracker;
-import com.webmini.app.webview.WebViewManagerDialog;
-import com.webmini.app.webview.WebViewUtil;
-import com.webmini.app.webview.WelcomeDialog;
+import com.searchmini.app.webview.CrashTracker;
+import com.searchmini.app.webview.WebViewManagerDialog;
+import com.searchmini.app.webview.WebViewUtil;
+import com.searchmini.app.webview.WelcomeDialog;
 
 import java.io.File;
 import java.io.InputStream;
@@ -55,8 +55,8 @@ import java.util.Map;
 
 public class MainActivity extends Activity {
 
-    private static final String TAG = "WebminiApp";
-    private static final String PREFS_NAME = "webmini_prefs";
+    private static final String TAG = "SearchminiApp";
+    private static final String PREFS_NAME = "searchmini_prefs";
     private static final String KEY_DESKTOP_MODE = "desktop_mode";
 
     private static final String URL = "https://www.google.com/ai";
@@ -116,7 +116,7 @@ public class MainActivity extends Activity {
     private Uri pendingCameraUri;
     private File pendingCameraFile;
 
-    // Pending share-from-outside: file to inject into the Webmini composer
+    // Pending share-from-outside: file to inject into the Searchmini composer
     private Uri pendingShareFileUri;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -445,10 +445,10 @@ public class MainActivity extends Activity {
             android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
                     getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard != null) {
-                android.content.ClipData clip = android.content.ClipData.newPlainText("Webmini", text);
+                android.content.ClipData clip = android.content.ClipData.newPlainText("Searchmini", text);
                 clipboard.setPrimaryClip(clip);
                 Log.i(TAG, "Text copied to clipboard");
-                Toast.makeText(this, "Text copied — paste it into Webmini", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "Text copied — paste it into Searchmini", Toast.LENGTH_LONG).show();
             }
         } catch (Exception e) {
             Log.e(TAG, "copyToClipboard failed", e);
@@ -626,12 +626,12 @@ public class MainActivity extends Activity {
                             (android.content.ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (clipboard != null) {
                         android.content.ClipData clip =
-                                android.content.ClipData.newPlainText("Webmini", text);
+                                android.content.ClipData.newPlainText("Searchmini", text);
                         clipboard.setPrimaryClip(clip);
-                        Log.i("WebminiApp", "Text copied to clipboard via JS override");
+                        Log.i("SearchminiApp", "Text copied to clipboard via JS override");
                     }
                 } catch (Exception e) {
-                    Log.e("WebminiApp", "copyToClipboard (JS) failed", e);
+                    Log.e("SearchminiApp", "copyToClipboard (JS) failed", e);
                 }
             });
         }
@@ -654,7 +654,7 @@ public class MainActivity extends Activity {
                 if (blobUrl == null || dataUrl == null) return;
                 if (activity.blobStore == null) activity.blobStore = new java.util.HashMap<>();
                 activity.blobStore.put(blobUrl, dataUrl);
-                Log.i("WebminiApp", "Captured blob data: " + blobUrl
+                Log.i("SearchminiApp", "Captured blob data: " + blobUrl
                         + " (" + dataUrl.length() + " chars)");
             });
         }
@@ -696,7 +696,7 @@ public class MainActivity extends Activity {
                     Toast.makeText(activity, "Download failed - no data received", Toast.LENGTH_LONG).show();
                     return;
                 }
-                Log.i("WebminiApp", "startNativeDownload: " + filename + " (" + mime + ", " + base64.length() + " b64 chars)");
+                Log.i("SearchminiApp", "startNativeDownload: " + filename + " (" + mime + ", " + base64.length() + " b64 chars)");
                 activity.saveBlobBase64(base64, filename, mime != null ? mime : "application/octet-stream");
             });
         }

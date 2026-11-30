@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Webmini</string>
-    <string name="settings_title">Webmini Settings</string>
+    <string name="app_name">Searchmini</string>
+    <string name="settings_title">Searchmini Settings</string>
 
     <!-- WebView Manager -->
     <string name="webview_manager">WebView Manager</string>
@@ -19,11 +19,11 @@
 
     <!-- WebView info dialog -->
     <string name="webview_info_title">Why change the WebView?</string>
-    <string name="webview_info_body">Changing the WebView implementation can fix features that don\'t work properly in Webmini — such as the copy button and microphone access — and can drastically improve the app\'s overall performance.\n\nThorium WebView is strongly recommended, especially on Huawei devices.</string>
+    <string name="webview_info_body">Changing the WebView implementation can fix features that don\'t work properly in Searchmini — such as the copy button and microphone access — and can drastically improve the app\'s overall performance.\n\nThorium WebView is strongly recommended, especially on Huawei devices.</string>
     <string name="understood">Understood</string>
 
     <!-- First-launch welcome dialog -->
-    <string name="welcome_title">Welcome to Webmini</string>
+    <string name="welcome_title">Welcome to Searchmini</string>
     <string name="welcome_body">This app has a hidden Settings menu where you can switch to a faster WebView (Thorium is recommended), enable desktop mode, optimize performance and more.\n\nOpen it any time from the floating button at the top-right of the main screen, or from Android\'s App info → gear icon.</string>
 
     <!-- Image actions bottom sheet -->

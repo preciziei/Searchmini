@@ -1,6 +1,6 @@
 # WebView Switcher — Implementation Summary
 
-This document describes what was added to the Webmini (v5.4)
+This document describes what was added to the Searchmini (v5.4)
 to implement the in-app WebView selector/switcher reverse-engineered from
 Better xCloud.
 
@@ -8,14 +8,14 @@ Better xCloud.
 
 ### New Java source files (16)
 
-**`com.webmini.app` package:**
+**`com.searchmini.app` package:**
 - `App.java` — `Application` subclass. Installs the three runtime hooks in
   `onCreate()` BEFORE any Activity constructs a WebView. This is critical:
   Android's `WebViewFactory` loads the WebView implementation lazily on the
   first `new WebView(ctx)` call, and once loaded it can't be swapped without
   killing the process.
 
-**`com.webmini.app.webview` package:**
+**`com.searchmini.app.webview` package:**
 - `WebViewUtil.java` — provider registry. Captures the system default WebView
   via `WebView.getCurrentWebViewPackage()`, scans a hardcoded list of 13
   package names (`ALLOWED_PROVIDERS`) for installed alternatives, reads the

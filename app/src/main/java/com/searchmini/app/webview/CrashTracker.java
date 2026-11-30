@@ -1,4 +1,4 @@
-package com.webmini.app.webview;
+package com.searchmini.app.webview;
 
 import android.app.ActivityManager;
 import android.content.Context;
@@ -9,7 +9,7 @@ import android.util.Log;
  * Crash recovery safety net.
  *
  * Bumps a crash counter in SharedPreferences on every cold start. The
- * {@link com.webmini.app.MainActivity} resets it once the WebView finishes
+ * {@link com.searchmini.app.MainActivity} resets it once the WebView finishes
  * its first page load. If the counter exceeds {@link #MAX_CRASHES}, MainActivity
  * bails to the WebView Manager picker with a toast prompting the user to pick
  * a different WebView.
@@ -29,7 +29,7 @@ public final class CrashTracker {
     private CrashTracker() {}
 
     public static void init(Context context) {
-        prefs = context.getSharedPreferences(com.webmini.app.App.PREFS_NAME, Context.MODE_PRIVATE);
+        prefs = context.getSharedPreferences(com.searchmini.app.App.PREFS_NAME, Context.MODE_PRIVATE);
         increase();
         Log.i(TAG, "Crash count = " + getCount());
     }
