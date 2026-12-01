@@ -2,6 +2,13 @@
 <resources>
     <string name="app_name">Searchmini</string>
     <string name="settings_title">Searchmini Settings</string>
+    <string name="ask_searchmini">Ask Searchmini</string>
+
+    <string name="assistant_section">Assistant</string>
+    <string name="assistant_title">Digital assistant</string>
+    <string name="assistant_summary">Open Searchmini from the assistant gesture</string>
+    <string name="assistant_button">Set as assistant</string>
+    <string name="assistant_settings_unavailable">Assistant settings are not available on this device</string>
 
     <!-- WebView Manager -->
     <string name="webview_manager">WebView Manager</string>
