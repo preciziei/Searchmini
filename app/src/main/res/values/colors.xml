@@ -49,4 +49,6 @@
     <!-- Status / navigation bar: matches computeBarColor() for phones (the
          most common case). Tablet landscape gets overridden in applyBarColors(). -->
     <color name="status_bar_bg">#FCFCFC</color>
+
+    <color name="icon_background">#FFFFFF</color>
 </resources>

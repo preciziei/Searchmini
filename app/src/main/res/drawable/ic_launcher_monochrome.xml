@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Same 138% placement as the color foreground. The source is a white
+  silhouette of the glyph; the system tints it for themed icons.
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_launcher_monochrome_glyph"
+    android:insetLeft="-20.5dp"
+    android:insetTop="-20.5dp"
+    android:insetRight="-20.5dp"
+    android:insetBottom="-20.5dp" />
