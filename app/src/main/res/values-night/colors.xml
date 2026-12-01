@@ -51,4 +51,5 @@
     <color name="status_bar_bg">#000000</color>
 
     <color name="icon_background">#000000</color>
+    <color name="icon_foreground">#FFFFFF</color>
 </resources>

@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Same 138% placement as the color foreground. The source is a white
-  silhouette of the glyph; the system tints it for themed icons.
+  White silhouette of the search glyph for Android 13 themed icons.
+  Same 64dp placement as the color foreground; the system tints it.
 -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/ic_launcher_monochrome_glyph"
-    android:insetLeft="-20.5dp"
-    android:insetTop="-20.5dp"
-    android:insetRight="-20.5dp"
-    android:insetBottom="-20.5dp" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="22"
+        android:translateY="22"
+        android:scaleX="2.6667"
+        android:scaleY="2.6667">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M19.6,21 L13.3,14.7 q-0.75,0.6 -1.72,0.95 T9.5,16 Q6.78,16 4.89,14.11 Q3,12.23 3,9.5 Q3,6.77 4.89,4.89 T9.5,3 t4.61,1.89 T16,9.5 q0,1.1 -0.35,2.07 T14.7,13.3 L21,19.6 L19.6,21 Z M9.5,14 q1.88,0 3.19,-1.31 T14,9.5 T12.69,6.31 T9.5,5 T6.31,6.31 T5,9.5 t1.31,3.19 T9.5,14 Z" />
+    </group>
+</vector>
