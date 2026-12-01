@@ -233,6 +233,17 @@ public class MainActivity extends Activity {
                     );
                     Log.i(TAG, "blob_capture.js injected via addDocumentStartJavaScript");
                 }
+                // Hide the search-mode tab strip and lock the empty /ai page
+                // before first paint. The script no-ops in subframes.
+                String pageChromeJs = readAsset("page_chrome.js");
+                if (!pageChromeJs.isEmpty()) {
+                    androidx.webkit.WebViewCompat.addDocumentStartJavaScript(
+                            webview,
+                            pageChromeJs,
+                            java.util.Collections.singleton("*")
+                    );
+                    Log.i(TAG, "page_chrome.js injected via addDocumentStartJavaScript");
+                }
             } else {
                 Log.w(TAG, "DOCUMENT_START_SCRIPT not supported — falling back to onPageFinished injection");
             }
@@ -1080,6 +1091,13 @@ public class MainActivity extends Activity {
         String interceptorJs = readAsset("download_interceptor.js");
         if (!interceptorJs.isEmpty()) {
             v.evaluateJavascript(interceptorJs, null);
+        }
+
+        // Fallback for WebViews without document-start scripts. The script
+        // ignores a second run in the same document.
+        String pageChromeJs = readAsset("page_chrome.js");
+        if (!pageChromeJs.isEmpty()) {
+            v.evaluateJavascript(pageChromeJs, null);
         }
     }
 
